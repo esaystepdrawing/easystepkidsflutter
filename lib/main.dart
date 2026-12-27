@@ -6,7 +6,6 @@ import 'data/content_dataset.dart';
 import 'models.dart';
 import 'tracing_screen.dart';
 import 'splash_screen.dart';
-import 'paywall_screen.dart';
 import 'sound_help_sheet.dart';
 import 'puzzle_screen.dart';
 import 'sound_screen.dart';
@@ -32,7 +31,6 @@ void main() async {
       providers: [
         ChangeNotifierProvider(create: (_) => LanguageProvider()),
         ChangeNotifierProvider(create: (_) => TTSProvider()),
-        ChangeNotifierProvider(create: (_) => PurchaseProvider()),
         ChangeNotifierProvider(create: (_) => ProgressProvider()),
       ],
       child: const EasyStepKidsApp(),
@@ -124,8 +122,6 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final purchase = context.watch<PurchaseProvider>();
-
     return Scaffold(
       body: Container(
         decoration: const BoxDecoration(
@@ -248,7 +244,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                   fontWeight: FontWeight.w800,
                                   color: Color(0xFF1A1A2E))),
                           const SizedBox(height: 6),
-                          Expanded(child: _languageGrid(purchase, context)),
+                          Expanded(child: _languageGrid(context)),
                         ],
                       ),
                     ),
@@ -265,7 +261,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   child: _header(context, isTablet: isTablet),
                 ),
                 const SizedBox(height: 8),
-                Expanded(child: _languageGrid(purchase, context)),
+                Expanded(child: _languageGrid(context)),
                 const EasyStepDrawingBanner(),
                 _freeDrawButton(context),
                 _AppFooter(onSoundHelp: () => _showSoundHelp(context)),
@@ -379,7 +375,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   // ── Language grid ─────────────────────────────────────────────────
 
-  Widget _languageGrid(PurchaseProvider purchase, BuildContext context) {
+  Widget _languageGrid(BuildContext context) {
     if (_filtered.isEmpty) {
       return Center(
         child: Text('No language found for "$_search"',
@@ -389,22 +385,13 @@ class _HomeScreenState extends State<HomeScreen> {
     // Single result — show centered card instead of grid
     if (_filtered.length == 1) {
       final lang = _filtered.first;
-      final isLocked = !lang.isFree && !purchase.isUnlocked;
       return Center(
         child: SizedBox(
           width: 180,
           height: 200,
           child: _LanguageCard(
             language: lang,
-            locked: isLocked,
-            onTap: () {
-              if (isLocked) {
-                Navigator.push(context,
-                    MaterialPageRoute(builder: (_) => PaywallScreen()));
-              } else {
-                _openLanguage(context, lang);
-              }
-            },
+            onTap: () => _openLanguage(context, lang),
           ),
         ),
       );
@@ -420,20 +407,9 @@ class _HomeScreenState extends State<HomeScreen> {
       itemCount: _filtered.length,
       itemBuilder: (context, i) {
         final lang = _filtered[i];
-        final isLocked = !lang.isFree && !purchase.isUnlocked;
         return _LanguageCard(
           language: lang,
-          locked: isLocked,
-          onTap: () {
-            if (isLocked) {
-              Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                      builder: (_) => PaywallScreen()));
-            } else {
-              _openLanguage(context, lang);
-            }
-          },
+          onTap: () => _openLanguage(context, lang),
         );
       },
     );
@@ -506,12 +482,10 @@ class _HomeScreenState extends State<HomeScreen> {
 class _LanguageCard extends StatelessWidget {
   const _LanguageCard({
     required this.language,
-    required this.locked,
     required this.onTap,
   });
 
   final AppLanguage language;
-  final bool locked;
   final VoidCallback onTap;
 
   @override
@@ -530,55 +504,29 @@ class _LanguageCard extends StatelessWidget {
             ),
           ],
         ),
-        child: Stack(
-          children: [
-            Center(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Text(
-                    language.glyph,
-                    style: TextStyle(
-                      fontSize: 44,
-                      fontWeight: FontWeight.w900,
-                      color: locked ? Colors.grey : Colors.blue,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(language.name,
-                      style: const TextStyle(
-                          fontWeight: FontWeight.bold,
-                          fontSize: 13)),
-                  Text(language.nativeName,
-                      style: TextStyle(
-                          color: Colors.grey.shade500,
-                          fontSize: 11)),
-                  if (language.isFree)
-                    Container(
-                      margin: const EdgeInsets.only(top: 4),
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 8, vertical: 2),
-                      decoration: BoxDecoration(
-                        color: Colors.green.shade100,
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: const Text('FREE',
-                          style: TextStyle(
-                              fontSize: 9,
-                              fontWeight: FontWeight.bold,
-                              color: Colors.green)),
-                    ),
-                ],
+        child: Center(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Text(
+                language.glyph,
+                style: const TextStyle(
+                  fontSize: 44,
+                  fontWeight: FontWeight.w900,
+                  color: Colors.blue,
+                ),
               ),
-            ),
-            if (locked)
-              Positioned(
-                top: 8,
-                right: 8,
-                child: Icon(Icons.lock,
-                    color: Colors.orange.shade400, size: 18),
-              ),
-          ],
+              const SizedBox(height: 4),
+              Text(language.name,
+                  style: const TextStyle(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 13)),
+              Text(language.nativeName,
+                  style: TextStyle(
+                      color: Colors.grey.shade500,
+                      fontSize: 11)),
+            ],
+          ),
         ),
       ),
     );
@@ -669,7 +617,6 @@ class _CategoryScreenState extends State<CategoryScreen> {
   }
 
   Widget _tabBar() {
-    final unlocked = context.watch<PurchaseProvider>().isUnlocked;
     return Container(
       padding: const EdgeInsets.all(5),
       decoration: BoxDecoration(
@@ -700,7 +647,7 @@ class _CategoryScreenState extends State<CategoryScreen> {
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       Icon(
-                        (tab == _ActivityTab.advanced && !unlocked) ? Icons.lock : _tabIcon(tab),
+                        _tabIcon(tab),
                         size: 20,
                         color: _tab == tab ? Colors.white : Colors.grey.shade600,
                       ),
@@ -771,7 +718,6 @@ class _CategoryScreenState extends State<CategoryScreen> {
         icon: Icons.contrast,
         colors: const [Color(0xFFEC4899), Color(0xFFA855F7)],
         build: () => ShadowMatchScreen(language: kids),
-        premium: false, // the one free game in English
       ),
       _GameInfo(
         title: 'Jigsaw',
@@ -821,7 +767,7 @@ class _CategoryScreenState extends State<CategoryScreen> {
     return _gameGrid(context, games);
   }
 
-  // ── Advanced: number, letter and thinking quizzes (all paid) ──
+  // ── Advanced: number, letter and thinking quizzes ──
 
   Widget _advancedGrid(BuildContext context) {
     final kids = kidsLanguageFor(language);
@@ -839,7 +785,6 @@ class _CategoryScreenState extends State<CategoryScreen> {
   }
 
   Widget _gameGrid(BuildContext context, List<_GameInfo> games) {
-    final unlocked = context.watch<PurchaseProvider>().isUnlocked;
     return GridView.builder(
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
       gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
@@ -851,16 +796,9 @@ class _CategoryScreenState extends State<CategoryScreen> {
       itemCount: games.length,
       itemBuilder: (context, i) {
         final game = games[i];
-        final locked = game.premium && !unlocked;
         return _GameTile(
           info: game,
-          locked: locked,
           onTap: () {
-            if (locked) {
-              // the paywall asks a grown-up first
-              Navigator.push(context, MaterialPageRoute(builder: (_) => PaywallScreen()));
-              return;
-            }
             connectKidsSpeech(context);
             Navigator.push(context, MaterialPageRoute(builder: (_) => game.build()));
           },
@@ -943,14 +881,11 @@ class _GameInfo {
     required this.build,
     this.subtitle,
     this.localTitle,
-    this.premium = true,
   });
 
   /// Name in the chosen language; null in English (or when there is no translation).
   final String? localTitle;
 
-  /// Needs the purchase, even in English.
-  final bool premium;
   final String title;
   final String? subtitle;
   final IconData icon;
@@ -959,73 +894,55 @@ class _GameInfo {
 }
 
 class _GameTile extends StatelessWidget {
-  const _GameTile({required this.info, required this.onTap, this.locked = false});
+  const _GameTile({required this.info, required this.onTap});
 
   final _GameInfo info;
   final VoidCallback onTap;
-  final bool locked;
 
   @override
   Widget build(BuildContext context) {
     return GestureDetector(
       onTap: onTap,
-      child: Stack(
-        children: [
-          Positioned.fill(child: _body()),
-          if (locked)
-            Positioned(
-              top: 8,
-              right: 8,
-              child: Container(
-                padding: const EdgeInsets.all(6),
-                decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
-                child: Icon(Icons.lock, size: 16, color: Colors.orange.shade400),
-              ),
-            ),
-        ],
-      ),
+      child: _body(),
     );
   }
 
   Widget _body() {
-    return Opacity(
-      opacity: locked ? 0.85 : 1,
-      child: Container(
-        padding: const EdgeInsets.all(10),
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            colors: info.colors,
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
+    return Container(
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          colors: info.colors,
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.circular(22),
+        boxShadow: [
+          BoxShadow(color: info.colors.last.withOpacity(0.3), blurRadius: 8, offset: const Offset(0, 4)),
+        ],
+      ),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(info.icon, size: 46, color: Colors.white),
+          const SizedBox(height: 8),
+          _BilingualLabel(
+            local: info.localTitle,
+            english: info.title,
+            color: Colors.white,
+            mainSize: 18,
+            englishSize: 12,
           ),
-          borderRadius: BorderRadius.circular(22),
-          boxShadow: [
-            BoxShadow(color: info.colors.last.withOpacity(0.3), blurRadius: 8, offset: const Offset(0, 4)),
-          ],
-        ),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(info.icon, size: 46, color: Colors.white),
-            const SizedBox(height: 8),
-            _BilingualLabel(
-              local: info.localTitle,
-              english: info.title,
-              color: Colors.white,
-              mainSize: 18,
-              englishSize: 12,
+          // the English tagline only when the tile is in English; otherwise it is too much text
+          if (info.localTitle == null && info.subtitle != null) ...[
+            const SizedBox(height: 2),
+            Text(
+              info.subtitle!,
+              textAlign: TextAlign.center,
+              style: const TextStyle(color: Colors.white70, fontSize: 11, fontWeight: FontWeight.w600),
             ),
-            // the English tagline only when the tile is in English; otherwise it is too much text
-            if (info.localTitle == null && info.subtitle != null) ...[
-              const SizedBox(height: 2),
-              Text(
-                info.subtitle!,
-                textAlign: TextAlign.center,
-                style: const TextStyle(color: Colors.white70, fontSize: 11, fontWeight: FontWeight.w600),
-              ),
-            ],
           ],
-        ),
+        ],
       ),
     );
   }
