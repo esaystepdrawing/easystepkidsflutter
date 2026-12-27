@@ -84,33 +84,6 @@ class TTSProvider extends ChangeNotifier {
   }
 }
 
-// ── Purchase provider ─────────────────────────────────────────────────
-
-class PurchaseProvider extends ChangeNotifier {
-  static const _key = 'is_unlocked';
-  bool _unlocked = false;
-  bool get isUnlocked => _unlocked;
-
-  PurchaseProvider() {
-    _load();
-  }
-
-  Future<void> _load() async {
-    final prefs = await SharedPreferences.getInstance();
-    _unlocked = prefs.getBool(_key) ?? false;
-    notifyListeners();
-  }
-
-  Future<void> unlock() async {
-    _unlocked = true;
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setBool(_key, true);
-    notifyListeners();
-  }
-
-  Future<void> restore() async => unlock();
-}
-
 // ── Progress provider ─────────────────────────────────────────────────
 
 class ProgressProvider extends ChangeNotifier {
